@@ -48,9 +48,7 @@ const GovSchemes = () => {
   useEffect(() => {
   const fetchNews = async () => {
     try {
-      const response = await axios.get(
-  "https://digital-kisan-hub.onrender.com/api/scheme-news"
-);
+      const response = await axios.get("/api/scheme-news");
 
 if (response.data.status === "success") {
   const articles = response.data.results.map(article => ({

@@ -45,7 +45,7 @@ const Signup = () => {
       setMessage("✅ Account created successfully!");
       setTimeout(() => {
         navigate("/dashboard");
-      }, 1600); // Delay for 1s to show success message (optional)
+      }, ); // Delay for 1s to show success message (optional)
     } catch (err) {
       setError(err.message);
     }
