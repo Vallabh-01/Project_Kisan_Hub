@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap');
 
 .signup-page {
-  height: 100vh;
+  min-height: 100vh;
   background-size: 1280px 700px;
   background-position: center;
   display: flex;
@@ -87,4 +87,19 @@
   font-size: 13px;
   text-align: center;
   margin-top: 10px;
+}
+
+.signup-form input[aria-invalid="true"] {
+  border-color: #a32121;
+  outline-color: #a32121;
+}
+
+.signup-form .error-msg {
+  color: #a32121;
+  font-size: 15px;
+}
+
+.signup-form button:disabled {
+  cursor: wait;
+  opacity: 0.75;
 }
