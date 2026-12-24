@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/firebase";
-import { useResource } from "../utils/useResource";
+import { districts } from "../../shared/districts";
 import Navbar from "./Navbar";
 
 export default function HubLayout() {
   const { pathname } = useLocation();
-  const markets = useResource("/data/maharashtra-mandi-full.json");
-  const districts = useMemo(() => [...new Set(markets.data?.map(row => row.District))].sort(), [markets.data]);
   const [account, setAccount] = useState({ loading: true });
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -34,7 +32,7 @@ export default function HubLayout() {
     <div className="hub">
       <Navbar districts={districts} profile={account.profile} />
       <main className="hub-width hub-main">
-        <Outlet context={{ markets, districts, account, setAccount }} />
+        <Outlet context={{ districts, account, setAccount }} />
       </main>
     </div>
   );

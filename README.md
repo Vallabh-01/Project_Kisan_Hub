@@ -50,8 +50,8 @@ Filter mandi prices by district across Maharashtra.
 👤 **User Authentication**
 Secure login system using Firebase Authentication.
 
-📂 **Structured Agricultural Dataset**
-Efficient data lookup using a local JSON dataset.
+📂 **Daily mandi reports**
+Compare reported minimum, maximum and modal wholesale prices in rupees per quintal by district, mandi, crop, variety and grade.
 
 💻 **Desktop Optimized UI**
 Currently optimized for **desktop screens**.
@@ -65,7 +65,12 @@ Project_Kisan_Hub
 │
 ├── public
 │   └── data
-│       └── maharashtra-mandi-full.json
+│       └── tips.json
+│
+├── server
+│   └── mandi.js
+├── shared
+│   └── districts.js
 │
 ├── src
 │   ├── components
@@ -146,6 +151,17 @@ npm install
 ```
 
 Copy `.env.example` to `.env` and fill in the Firebase and provider settings. Keep `.env` private. Run `npm start` for Express on port 5000 and `npm run dev` in a second terminal for Vite.
+
+## Daily mandi reports
+
+The dashboard and Mandi Prices page use the [Mandi Price API](https://mandi-api.vercel.app/docs), a free third-party service that republishes Agmarknet reports from data.gov.in. No additional key or Render setting is needed. The reports describe wholesale trading days. They can lag, and individual mandis may skip days.
+
+* `GET /api/mandi-prices?district=Pune` combines recent Maharashtra reports with one local market lookup. The provider [limits each query to 200 records](https://mandi-api.vercel.app/blog/mandi-price-api-python). District highlights are a sample. The response includes the available market names.
+* `GET /api/mandi-prices?district=Pune&market=APMC%20Pune` looks up one listed mandi. Express checks the exact district and market. Crop search filters the returned reports.
+* Each row uses the latest report up to seven days old. Charts compare dated modal prices within the same market, crop, variety and grade using available observations up to 30 days old. The checked time is separate from the market's report date.
+* Express caches price requests for 15 minutes and market lists for six hours per process. It shares concurrent requests and limits upstream calls. If a refresh fails, saved prices can be shown with a warning for up to 24 hours after retrieval. A failed lookup without usable data returns 503. An empty result means the feed returned no eligible reports for that selection.
+
+Run `node --test` to exercise filtering, dates, input validation, caching and outage handling without contacting the provider.
 
 ## Render configuration
 

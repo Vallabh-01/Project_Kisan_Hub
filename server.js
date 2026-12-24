@@ -1,4 +1,5 @@
 import express from "express";
+import { createMandiHandler } from "./server/mandi.js";
 import axios from "axios";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -48,6 +49,8 @@ const requireApiKey = (key, res) => {
 
   return true;
 };
+
+app.get("/api/mandi-prices", createMandiHandler());
 
 /* ---------------- WEATHER API ROUTES ---------------- */
 
