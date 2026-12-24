@@ -2,7 +2,9 @@ import express from "express";
 import axios from "axios";
 import cors from "cors";
 import dotenv from "dotenv";
+import { readProviderKeys } from "./server/providerKeys.js";
 import path from "path";
+import process from "node:process";
 import { fileURLToPath } from "url";
 
 dotenv.config();
@@ -14,9 +16,7 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 5000;
 
-const WEATHER_API_KEY = process.env.WEATHER_API_KEY;
-const NEWS_API_KEY = process.env.NEWS_API_KEY;
-const GNEWS_API_KEY = process.env.GNEWS_API_KEY;
+const { WEATHER_API_KEY, NEWS_API_KEY, GNEWS_API_KEY } = readProviderKeys(process.env);
 
 /* Needed for ES module path */
 const __filename = fileURLToPath(import.meta.url);
@@ -40,10 +40,9 @@ const getDistrict = (req, res) => {
   return district;
 };
 
-const requireApiKey = (key, envName, res) => {
+const requireApiKey = (key, res) => {
   if (!key) {
-    console.error(`Missing server environment variable: ${envName}`);
-    res.status(500).json({ error: "Service configuration is incomplete" });
+    res.status(503).json({ error: "Service temporarily unavailable" });
     return false;
   }
 
@@ -56,7 +55,7 @@ const requireApiKey = (key, envName, res) => {
 app.get("/api/weather/current", async (req, res) => {
   const district = getDistrict(req, res);
 
-  if (!district || !requireApiKey(WEATHER_API_KEY, "WEATHER_API_KEY", res)) {
+  if (!district || !requireApiKey(WEATHER_API_KEY, res)) {
     return;
   }
 
@@ -75,7 +74,7 @@ app.get("/api/weather/current", async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error("Current Weather Error:", error.response?.data || error.message);
+    console.error("Current Weather Error:", error.response?.status || error.code);
 
     const status = error.response?.status === 404 ? 404 : 502;
     res.status(status).json({
@@ -91,7 +90,7 @@ app.get("/api/weather/current", async (req, res) => {
 app.get("/api/weather/forecast", async (req, res) => {
   const district = getDistrict(req, res);
 
-  if (!district || !requireApiKey(WEATHER_API_KEY, "WEATHER_API_KEY", res)) {
+  if (!district || !requireApiKey(WEATHER_API_KEY, res)) {
     return;
   }
 
@@ -110,7 +109,7 @@ app.get("/api/weather/forecast", async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error("Forecast Error:", error.response?.data || error.message);
+    console.error("Forecast Error:", error.response?.status || error.code);
 
     const status = error.response?.status === 404 ? 404 : 502;
     res.status(status).json({
@@ -126,7 +125,7 @@ app.get("/api/weather/forecast", async (req, res) => {
 
 // Agriculture News
 app.get("/api/agri-news", async (req, res) => {
-  if (!requireApiKey(NEWS_API_KEY, "NEWS_API_KEY", res)) {
+  if (!requireApiKey(NEWS_API_KEY, res)) {
     return;
   }
 
@@ -143,14 +142,14 @@ app.get("/api/agri-news", async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error("Agri News Error:", error.response?.data || error.message);
+    console.error("Agri News Error:", error.response?.status || error.code);
     res.status(502).json({ error: "Failed to fetch agriculture news" });
   }
 });
 
 // Weather-related news alerts
 app.get("/api/weather-alerts", async (req, res) => {
-  if (!requireApiKey(NEWS_API_KEY, "NEWS_API_KEY", res)) {
+  if (!requireApiKey(NEWS_API_KEY, res)) {
     return;
   }
 
@@ -184,7 +183,7 @@ app.get("/api/weather-alerts", async (req, res) => {
   } catch (error) {
     console.error(
       "Weather Alerts Error:",
-      error.response?.data || error.message
+      error.response?.status || error.code
     );
     res.status(502).json({ error: "Failed to fetch weather alerts" });
   }
@@ -192,7 +191,7 @@ app.get("/api/weather-alerts", async (req, res) => {
 
 // Government Scheme News
 app.get("/api/scheme-news", async (req, res) => {
-  if (!requireApiKey(GNEWS_API_KEY, "GNEWS_API_KEY", res)) {
+  if (!requireApiKey(GNEWS_API_KEY, res)) {
     return;
   }
 
@@ -224,7 +223,7 @@ app.get("/api/scheme-news", async (req, res) => {
   } catch (error) {
     console.error(
       "Scheme News Error:",
-      error.response?.data || error.message
+      error.response?.status || error.code
     );
     res.status(502).json({ error: "Failed to fetch government scheme news" });
   }

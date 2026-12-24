@@ -145,18 +145,29 @@ Install dependencies
 npm install
 ```
 
-Start development server
+Copy `.env.example` to `.env` and fill in the Firebase and provider settings. Keep `.env` private. Run `npm start` for Express on port 5000 and `npm run dev` in a second terminal for Vite.
 
-```
-npm run dev
-```
+## Render configuration
+
+In the Render web service, open **Environment** and set these variables using the corresponding provider credentials. A local `.env` file stays on your machine.
+
+| Server variable | Provider | Features |
+| --- | --- | --- |
+| `WEATHER_API_KEY` | OpenWeather | Current weather and forecast |
+| `NEWS_API_KEY` | NewsData.io | Agriculture news and weather alerts |
+| `GNEWS_API_KEY` | GNews | Scheme news |
+
+Use the existing `VITE_FIREBASE_*` names for Firebase web configuration. Use `npm ci && npm run build` as the build command and `npm start` as the start command. Select **Save, rebuild, and deploy** after updating the settings.
+
+Older deployments may have the three provider variables prefixed with `VITE_`. Express accepts these during migration and prioritizes the server names above. Rotate any keys used in previous browser builds, set their replacements under the server names and remove the old variables. Never put keys in GitHub or browser code.
+
+Check `/api/weather/current?district=Pune` and `/api/agri-news` after deployment. A missing key produces a startup warning naming the variable and a 503 on the affected routes. A 502 indicates that the upstream request failed. Check the server logs for the provider status.
 
 ---
 
 # 🔮 Future Improvements
 
 📱 Responsive mobile UI
-🌦 Weather integration
 🤖 AI-based crop price prediction
 📊 Advanced analytics dashboard
 🌍 Multi-language support for farmers
