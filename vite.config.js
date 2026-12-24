@@ -7,6 +7,7 @@ export default defineConfig({
   envPrefix: "VITE_FIREBASE_",
   server: {
     proxy: {
+      "/api/mandi-prices": "http://localhost:5000",
       "/api/weather/current": {
         target: "http://localhost:5000",
         changeOrigin: true,

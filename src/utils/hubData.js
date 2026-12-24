@@ -1,17 +1,3 @@
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-
-// The local file has month/day labels without a year, in mixed order.
-export function priceSeries(prices) {
-  const order = label => {
-    const [month, day] = label.split(" ");
-    return months.indexOf(month) * 31 + Number(day);
-  };
-  return Object.entries(prices)
-    .filter(([, value]) => value != null && Number.isFinite(Number(value)))
-    .map(([date, value]) => ({ date, value: Number(value) }))
-    .sort((a, b) => order(a.date) - order(b.date));
-}
-
 export const rupees = value => "₹" + value.toLocaleString("en-IN");
 
 export function localDate(date, options) {
