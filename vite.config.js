@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // Legacy VITE_ provider keys are for Express only.
+  envPrefix: "VITE_FIREBASE_",
   server: {
     proxy: {
       "/api/weather/current": {
