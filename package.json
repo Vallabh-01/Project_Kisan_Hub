@@ -10,6 +10,8 @@
   "preview": "vite preview"
 },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/lora": "^5.3.1",
     "@progress/kendo-licensing": "^1.10.1",
     "@progress/kendo-react-dateinputs": "^14.2.0",
     "@progress/kendo-react-intl": "^14.2.0",

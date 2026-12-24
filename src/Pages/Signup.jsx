@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import "./Signup.css";
-import logo from "../assets/logo_only.png";
-import bgImage from "../assets/floral.jpg";
+import { AuthForm, AuthField } from "../Components/AuthForm";
 import { useNavigate } from "react-router-dom";
 import { auth, db } from "../firebase/firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
@@ -94,58 +92,38 @@ const Signup = () => {
     value: formData[name],
     onChange: handleChange,
     disabled: locked,
-    required: true,
-    "aria-invalid": error?.field === name,
-    "aria-describedby": error?.field === name ? "signup-error" : undefined,
+    error: error?.field === name ? error.message : undefined,
   });
 
   return (
-    <div className="signup-page" style={{ backgroundImage: `url(${bgImage})` }}>
-      <div className="signup-form-container">
-        <img src={logo} alt="Logo" className="signup-logo" />
-        <h2>🌾 <span>Create Your Account</span></h2>
-
-        <form className="signup-form" onSubmit={handleSubmit} noValidate>
-          <input
-            {...fieldProps("firstName")}
-            type="text"
-            placeholder="First Name"
-            autoComplete="given-name"
-          />
-          <input
-            {...fieldProps("lastName")}
-            type="text"
-            placeholder="Last Name"
-            autoComplete="family-name"
-          />
-          <input
-            {...fieldProps("phone")}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="Mobile Number (10 digits)"
-          />
-          <input
-            {...fieldProps("password")}
-            type="password"
-            autoComplete="new-password"
-            placeholder="Password (6+ characters)"
-          />
-
-          {error && <p id="signup-error" className="error-msg" role="alert">{error.message}</p>}
-          {success ? (
-            <p className="success-msg" role="status">Account created successfully! Opening your dashboard…</p>
-          ) : (
-            <button type="submit" disabled={submitting}>
-              {submitting ? "Saving…" : pendingUid ? "Retry saving profile" : "Create My Account"}
-            </button>
-          )}
-          {!submitting && !success && (
-            <p className="login-link">Already registered? <a href="/login">Login here</a></p>
-          )}
-        </form>
+    <AuthForm
+      signup
+      onSubmit={handleSubmit}
+      pending={submitting}
+      success={success}
+      retry={Boolean(pendingUid)}
+      error={!error?.field && error?.message}
+    >
+      <div className="auth-names">
+        <AuthField {...fieldProps("firstName")} label="First name" placeholder="First name" autoComplete="given-name" />
+        <AuthField {...fieldProps("lastName")} label="Last name" placeholder="Last name" autoComplete="family-name" />
       </div>
-    </div>
+      <AuthField
+        {...fieldProps("phone")}
+        label="Mobile number"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="10-digit mobile number"
+      />
+      <AuthField
+        {...fieldProps("password")}
+        label="Password"
+        type="password"
+        autoComplete="new-password"
+        placeholder="At least 6 characters"
+      />
+    </AuthForm>
   );
 };
 
