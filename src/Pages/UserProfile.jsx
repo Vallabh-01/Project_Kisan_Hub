@@ -1,298 +1,123 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { auth, db } from "../firebase/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { Link, useNavigate } from "react-router-dom";
+import { doc, setDoc } from "firebase/firestore";
+import { signOut } from "firebase/auth";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import { FiCamera, FiSave, FiLogOut, FiUser } from "react-icons/fi";
 import axios from "axios";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import logo from "../assets/logo_only.png";
-import {
-  FaTachometerAlt,
-  FaCloudSun,
-  FaStore,
-  FaLandmark,
-  FaCog,
-} from "react-icons/fa";
-import "./UserProfile.css";
+import { Panel } from "../Components/Panel";
 
-import { DatePicker } from "@progress/kendo-react-dateinputs";
+export default function UserProfile() {
+  const { account } = useOutletContext();
+  if (account.loading) return <p role="status">Loading your profile…</p>;
+  if (account.failed) return <p role="alert">Unable to load your profile. Please reload the page.</p>;
+  if (!account.uid) return <Link className="hub-button" to="/login">Log in to view your profile</Link>;
+  return <ProfileEditor key={account.uid} />;
+}
 
-const UserProfile = () => {
-  const [dob, setDob] = useState(null);
-  
-  const [districts, setDistricts] = useState([]);
-
-  const [userData, setUserData] = useState({
-    firstName: "",
-    lastName: "",
-    dob: "",
-    district: "",
-    phone: "",
-    email: "",
-    about: "",
-    profileImage: "",
-  });
-
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [userId, setUserId] = useState(null);
-
+function ProfileEditor() {
+  const { account, setAccount, districts } = useOutletContext();
+  const [details, setDetails] = useState(() => ({
+    firstName: "", lastName: "", phone: "", email: "", district: "", profileImage: "",
+    ...account.profile, dob: (account.profile.dob || "").slice(0, 10),
+  }));
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
-useEffect(() => {
-  const loadDistricts = async () => {
-    try {
-      const res = await fetch("/data/maharashtra-mandi-full.json");
-      const data = await res.json();
-
-      const uniqueDistricts = [
-        ...new Set(data.map((item) => item.District).filter(Boolean))
-      ].sort();
-
-      setDistricts(uniqueDistricts);
-
-    } catch (err) {
-      console.error("Error loading districts:", err);
-    }
-  };
-
-  loadDistricts();
-}, []);
-
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        setUserId(user.uid);
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
-        const docRef = doc(db, "users", user.uid);
-        const docSnap = await getDoc(docRef);
+  const field = name => ({
+    value: details[name],
+    name,
+    onChange: e => {
+      setMessage("");
+      setDetails({ ...details, [name]: e.target.value });
+    },
+  });
 
-        if (docSnap.exists()) {
-          setUserData((prev) => ({
-            ...prev,
-            ...docSnap.data(),
-          }));
-
-          if (docSnap.data().dob) {
-            setDob(new Date(docSnap.data().dob));
-          }
-        }
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setUserData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleImageChange = (e) => {
-    if (e.target.files[0]) {
-      const file = e.target.files[0];
-
-      setSelectedImage(file);
-
-      setUserData((prev) => ({
-        ...prev,
-        profileImage: URL.createObjectURL(file),
-      }));
-    }
-  };
-
-  const handleSubmit = async (e) => {
+  const save = async e => {
     e.preventDefault();
-
+    if (saving) return;
+    setSaving(true);
+    setMessage("");
     try {
-      let imageURL = userData.profileImage;
-
-      if (selectedImage) {
-        const formData = new FormData();
-
-        formData.append("file", selectedImage);
-        formData.append("upload_preset", "kisan_unsigned");
-        formData.append("cloud_name", "dgve1t8bu");
-
-        const res = await axios.post(
-          "https://api.cloudinary.com/v1_1/dgve1t8bu/image/upload",
-          formData,
-        );
-
-        imageURL = res.data.secure_url;
+      let profileImage = details.profileImage;
+      if (photo) {
+        const form = new FormData();
+        form.append("file", photo);
+        form.append("upload_preset", "kisan_unsigned");
+        form.append("cloud_name", "dgve1t8bu");
+        const result = await axios.post("https://api.cloudinary.com/v1_1/dgve1t8bu/image/upload", form);
+        profileImage = result.data.secure_url;
       }
-
-      const updatedData = {
-        ...userData,
-        profileImage: imageURL,
-      };
-
-      await setDoc(doc(db, "users", userId), updatedData);
-
-      setUserData(updatedData);
-      setSelectedImage(null);
-
-      toast.success("✅ Profile updated successfully!");
-    } catch (err) {
-      console.error(err);
-      toast.error("Something went wrong!");
+      const update = { ...details, profileImage };
+      if (update.dob === account.profile.dob?.slice(0, 10)) update.dob = account.profile.dob;
+      if (auth.currentUser?.uid !== account.uid) throw new Error("Session changed");
+      await setDoc(doc(db, "users", account.uid), update, { merge: true });
+      setAccount(previous => previous.uid === account.uid ? { ...previous, profile: update } : previous);
+      setDetails({ ...details, profileImage });
+      setPhoto(null);
+      setMessage("Changes saved.");
+    } catch {
+      setMessage("Your changes could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleLogout = async () => {
+  const logout = async () => {
     try {
       await signOut(auth);
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout error:", error);
+      navigate("/login", { replace: true });
+    } catch {
+      setMessage("Unable to log out. Please try again.");
     }
   };
 
+  const image = photo ? preview : details.profileImage;
   return (
-    <div className="profile-container">
-      {/* Sidebar */}
-
-      <aside className="profile-sidebar">
-        <div className="profile-logo">
-          <img src={logo} alt="Logo" />
-        </div>
-
-        <nav className="profile-icons">
-          <Link to="/dashboard">
-            <FaTachometerAlt />
-          </Link>
-          <Link to="/weather">
-            <FaCloudSun />
-          </Link>
-          <Link to="/MandiPrices">
-            <FaStore />
-          </Link>
-          <Link to="/GovSchemes">
-            <FaLandmark />
-          </Link>
-          <Link to="/userprofile">
-            <FaCog className="active" />
-          </Link>
-        </nav>
-      </aside>
-
-      {/* Main Content */}
-
-      <main className="profile-content">
-        <form className="profile-form" onSubmit={handleSubmit}>
-          {/* Profile Picture */}
-
-          <div className="profile-pic">
-            <label htmlFor="profileImage" className="profile-circle">
-              {userData.profileImage ? (
-                <img src={userData.profileImage} alt="Profile" />
-              ) : (
-                <span>+</span>
-              )}
+    <div className="profile-page">
+      <h1>My profile</h1>
+      <form onSubmit={save}>
+        <fieldset className="profile-layout" disabled={saving}>
+          <div className="profile-card hub-panel">
+            <div className="profile-photo">{image ? <img src={image} alt="Profile" /> : <FiUser />}</div>
+            <h2>{details.firstName} {details.lastName}</h2>
+            <label className="text-link"><FiCamera />Change photo
+              <input type="file" accept="image/*" onChange={e => {
+                if (e.target.files[0]) { setPhoto(e.target.files[0]); setMessage(""); }
+              }} />
             </label>
-
-            <input
-              id="profileImage"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              hidden
-            />
+            <button type="button" onClick={logout}><FiLogOut />Log out</button>
           </div>
-
-          {/* Form Fields */}
-
-          <div className="profile-grid">
-            <input
-              type="text"
-              name="firstName"
-              placeholder="First Name"
-              value={userData.firstName}
-              onChange={handleChange}
-            />
-
-            {/* Kendo DatePicker */}
-
-            <DatePicker
-              value={dob}
-              onChange={(e) => {
-                const selectedDate = e.value;
-
-                setDob(selectedDate);
-
-                if (selectedDate) {
-                  const formatted = selectedDate.toISOString().split("T")[0];
-
-                  setUserData((prev) => ({
-                    ...prev,
-                    dob: formatted,
-                  }));
-                }
-              }}
-              format="dd/MM/yyyy"
-              placeholder="Select Date of Birth"
-            />
-
-            <input
-              type="text"
-              name="lastName"
-              placeholder="Last Name"
-              value={userData.lastName}
-              onChange={handleChange}
-            />
-
-            <select
-              name="district"
-              value={userData.district}
-              onChange={handleChange}
-            >
-              <option value="">Select District</option>
-
-              {districts.map((d, i) => (
-                <option key={i} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="tel"
-              name="phone"
-              placeholder="Mobile Number"
-              value={userData.phone}
-              onChange={handleChange}
-              pattern="[0-9]{10}"
-              maxLength="10"
-            />
-
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              value={userData.email}
-              onChange={handleChange}
-            />
-          </div>
-
-          {/* Buttons */}
-
-          <div className="button-row">
-            <button type="submit">Save Changes</button>
-
-            <button type="button" className="logout-btn" onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
-        </form>
-
-        <ToastContainer position="top-right" autoClose={3000} />
-      </main>
+          <Panel title="Personal details" icon={FiUser}>
+            <div className="details-grid">
+              <label>First name<input {...field("firstName")} autoComplete="given-name" /></label>
+              <label>Last name<input {...field("lastName")} autoComplete="family-name" /></label>
+              <label>Date of birth<input {...field("dob")} type="date" /></label>
+              <label>District<select {...field("district")}>
+                <option value="">Select a district</option>
+                {districts.map(d => <option key={d}>{d}</option>)}
+              </select></label>
+              <label>Contact number<input {...field("phone")} type="tel" pattern="[0-9]{10}" /></label>
+              <label>Email address<input {...field("email")} type="email" /></label>
+            </div>
+            <p className="market-note">Editing your contact details won’t change your login number.</p>
+            <div className="profile-actions">
+              <span role="status">{message}</span>
+              <button className="hub-button" type="submit"><FiSave />{saving ? "Saving…" : "Save changes"}</button>
+            </div>
+          </Panel>
+        </fieldset>
+      </form>
     </div>
   );
-};
-
-export default UserProfile;
+}
